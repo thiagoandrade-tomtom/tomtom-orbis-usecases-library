@@ -57,7 +57,7 @@
      chevron — it reserved ~28px of every row for a glyph nobody sees while
      scanning, and the blurb paid for it by truncating. The hover and active
      backgrounds carry the affordance on their own. */
-  grid-template-columns: 90px 1fr;
+  grid-template-columns: 120px 1fr;
   gap: 16px;
   align-items: center;
   padding: 12px;
@@ -80,7 +80,7 @@
 }
 
 .thumb {
-  width: 90px; height: 72px;
+  width: 120px; height: 96px;
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--s1);
@@ -124,8 +124,7 @@
 }
 
 /* Title 24 + blurb 16 + tag 20, with a 4px gap under the title and 8px
-   above the tag: 72px of content beside a 72px-tall thumb, so the two columns
-   read as the same block instead of one floating inside the other. */
+   above the tag: 72px of content, centred beside the 96px-tall thumb. */
 .case-meta { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .case-title {
   font-family: var(--f-title); font-weight: 700;
