@@ -1910,28 +1910,41 @@
 .trip-title:hover { text-decoration: underline; text-underline-offset: 4px; }
 .trip-title:focus-visible, .trip-row:focus-visible { outline: 2px solid var(--b-hi); outline-offset: 2px; border-radius: var(--r-sm); }
 
-.trip-stats { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.trip-stat {
-  padding: 8px;
+/* Stats as one compact strip: a single row of cells divided by hairlines,
+   so the detail below (steps, timeline) starts higher in the panel. Any
+   number of cells shares the row evenly. */
+.trip-stats {
+  margin-top: 12px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   border: 1px solid var(--b-base);
   border-radius: var(--r-md);
   background: var(--s1);
-  display: flex; flex-direction: column; gap: 4px;
+  overflow: hidden;
+}
+.trip-stat {
+  padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
   min-width: 0;
 }
+.trip-stat + .trip-stat { border-left: 1px solid var(--b-base); }
 .trip-stat-label {
   font-family: var(--f-title); font-weight: 700;
-  font-size: 10px; line-height: 14px;
+  font-size: 10px; line-height: 12px;
   letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--t-lo);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .trip-stat-value {
   font-family: var(--f-title); font-weight: 700;
-  font-size: 14px; line-height: 18px;
+  font-size: 13px; line-height: 16px;
   color: var(--t-hi);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* A unit after the number, quieter, so tight cells still fit. */
+/* The colour of the chart line a cell reads, before its label. */
+.trip-stat-key { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.trip-stat-unit { margin-left: 1px; font-size: 10px; font-weight: 600; color: var(--t-med); }
 
 .trip-steps { list-style: none; margin: 12px 0 0; padding: 0; }
 .trip-step { position: relative; }
@@ -2015,6 +2028,7 @@
 @media (max-width: 720px) {
   .trip-card { padding: 12px 16px; }
   .trip-stats { margin-top: 8px; }
+  .trip-stat-value { font-size: 12px; }
 }
 
 /* ───────────────────────────────────────────────────────────
@@ -2491,4 +2505,66 @@
      prompts. It scrolls with the chat instead, after the prompts. */
   .ask-dock { position: static; margin: 12px -16px 0; padding: 12px 16px; }
   .ask-dock::before { display: none; }
+}
+
+/* ───────────────────────────────────────────────────────────
+   Hike tracker — the hike as a timeline (side panel).
+
+   Shares the trip panel's head, stats and note. Elevation (TomTom,
+   area; device, dashed) and pace share one chart over distance; the
+   cursor follows hover, click, drag and playback.
+   ─────────────────────────────────────────────────────────── */
+.hk-timeline { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+/* One row: play, where the cursor is, and the line keys. */
+.hk-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hk-play {
+  appearance: none; flex: none;
+  width: 32px; height: 32px; border-radius: var(--r-full);
+  display: grid; place-items: center; cursor: pointer;
+  border: 0; background: var(--t-hi); color: var(--s0);
+}
+.hk-play:hover { opacity: 0.85; }
+.hk-play:focus-visible { outline: 2px solid var(--b-hi); outline-offset: 2px; }
+.hk-now {
+  min-width: 0; flex: 1;
+  font-family: var(--f-body); font-size: 12px; line-height: 16px;
+  color: var(--t-med); font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hk-now b { font-family: var(--f-title); font-weight: 700; font-size: 14px; color: var(--t-hi); }
+.hk-keys { flex: none; display: flex; gap: 8px; font-family: var(--f-body); font-size: 10px; line-height: 12px; color: var(--t-lo); }
+.hk-keys span { display: inline-flex; align-items: center; gap: 4px; }
+.hk-keys i { width: 8px; height: 2px; border-radius: 1px; display: inline-block; }
+.hk-keys .hk-key-device { background: none; border-top: 1.5px dashed var(--t-lo); height: 0; }
+/* The chart: a bare strip, scrubbed anywhere along it. */
+.hk-chart { display: block; width: 100%; height: 64px; overflow: visible; touch-action: none; user-select: none; }
+.hk-chart .hk-device { fill: none; stroke: var(--t-lo); stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.8; }
+.hk-chart .hk-done { fill: var(--t-hi); opacity: 0.04; }
+.hk-chart .hk-cursor { stroke: var(--t-hi); stroke-width: 1; opacity: 0.6; }
+.hk-chart .hk-dot line { stroke-linecap: round; }
+.hk-chart .hk-dot-fill { stroke-width: 8; }
+.hk-chart .hk-dot-rim { stroke: var(--s0); stroke-width: 12; }
+.hk-chart .hk-poi line { stroke: var(--t-med); stroke-width: 1.5; }
+.hk-chart .hk-hit { fill: transparent; cursor: ew-resize; }
+.hk-readout { margin-top: 0; }
+@media (max-width: 720px) {
+  /* The card's whole job is the timeline, so it gets a little more than
+     the usual phone cap — enough for stats, chart and readout — and
+     sheds the eyebrow, keys and note to stay short. */
+  :root:has(.map-side .hk-card) { --side-phone-max: 264px; }
+  .hk-card .trip-eyebrow, .hk-card .trip-note, .hk-keys { display: none; }
+  .hk-timeline { margin-top: 8px; gap: 6px; }
+  .hk-chart { height: 52px; }
+}
+
+/* The hiker: a plain white dot, readable on any terrain or imagery. */
+.hk-hiker {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  z-index: 2;              /* above the place dots it walks past */
 }

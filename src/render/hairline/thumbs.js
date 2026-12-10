@@ -15,16 +15,21 @@ const NAMES = new Set(Object.keys(SOURCES).map(p => p.slice(10, -3)));
 const loaded = Promise.all(Object.values(SOURCES).map(load => load()));
 
 const TRAVEL = 650, DWELL = 900, GAP = 700;
+/* Per-figure travel, ms between tour stops, where a lap should move faster:
+   hike's climber walks its trail in one quick go. */
+const PACE = { hike: 260 };
 const ease = t => 1 - Math.pow(1 - t, 3);
 
 /* Per-figure holds, ms by tour stop index, where a stop needs other than
    DWELL to tell its part: multistop's car charging at the second stop,
-   sport's runner barely pausing so its lap reads as one loop, and traffic's
+   sport's runner barely pausing so its lap reads as one loop, hike's climber
+   walking up without a stop and holding at the summit while the flag hops, and traffic's
    newcomers rolling all the way in (a 2.4s tween) before the jam moves up. */
 const HOLD = {
   multistop: { 1: 1600 },
   traffic: { 1: 1400 },
   sport: { 0: 120, 1: 120, 2: 120, 3: 120 },
+  hike: { 0: 200, 1: 0, 2: 0, 3: 0, 4: 1300 },
 };
 
 let mounted = [];
@@ -45,14 +50,14 @@ function emit(stage, type, [x, y]) {
   }));
 }
 
-function driver(stage, stops, hold = {}) {
+function driver(stage, stops, hold = {}, travel = TRAVEL) {
   let raf = 0, from = null, i = 0, t0 = 0, phase = 'travel';
   const step = now => {
     const stop = stops[i];
     if (phase === 'travel') {
       if (stop === null) { from = null; emit(stage, 'pointerleave', [200, 160]); phase = 'wait'; t0 = now; }
       else {
-        const k = from ? ease(Math.min(1, (now - t0) / TRAVEL)) : 1;
+        const k = from ? ease(Math.min(1, (now - t0) / travel)) : 1;
         const a = from ?? stop;
         emit(stage, 'pointermove', [a[0] + (stop[0] - a[0]) * k, a[1] + (stop[1] - a[1]) * k]);
         if (k >= 1) { from = stop; phase = 'wait'; t0 = now; }
@@ -97,7 +102,7 @@ export async function mountThumbs(root) {
     let handle;
     try { handle = fig.mount({ stage, svg, read: { textContent: '' } }, fig.range[1]); }
     catch (err) { console.error(`hairline ${fig.name}:`, err); svg.remove(); return; }
-    const drive = driver(stage, fig.tour ?? HL.LAP, HOLD[fig.name]);
+    const drive = driver(stage, fig.tour ?? HL.LAP, HOLD[fig.name], PACE[fig.name]);
     const row = stage.closest('.case-row') ?? stage;
     const on = () => drive.start(), off = () => drive.stop();
     row.addEventListener('pointerenter', on);

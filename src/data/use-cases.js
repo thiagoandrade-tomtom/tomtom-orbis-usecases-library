@@ -503,6 +503,27 @@ export const USE_CASES = [
           { value: 'off',  label: 'Off' },
         ] },
     ] },
+  { id: 15, title: "Hike tracker",                category: "Outdoor",    complexity: "Medium", mapType: "hike",      accent: "positive",    mapStyle: "standard", status: "live", blurb: "A recorded hike on 3D TomTom terrain", primaryTool: "Maps Display API", description: "A hike recorded on a phone or watch, read by the TomTom map: the mountain in 3D, the elevation under every GPS fix from TomTom elevation tiles, pace and climb on one timeline, and the huts along the way. Play it back and the camera follows the hiker.", tags: ["hiking", "trekking", "trail", "mountain", "outdoor", "GPX", "recording", "elevation", "elevation profile", "terrain", "3D terrain", "hillshade", "pace", "climb", "timeline", "playback", "huts", "Fuji", "Torres del Paine", "Kinabalu"],
+    tools: [
+      { name: "Orbis Maps SDK",   type: "sdk", docs: "https://docs.tomtom.com/maps-sdk-js/introduction/overview" },
+      { name: "Maps Display API", type: "api", docs: "https://docs.tomtom.com/map-display-api/documentation/tomtom-maps/v1/product-information/introduction" },
+      { name: "Search API",       type: "api", docs: "https://docs.tomtom.com/search-api/documentation/search-service/nearby-search" },
+    ],
+    params: [
+      { key: 'trail', label: 'Recording', type: 'select', default: 'hike-fuji-yoshida.gpx',
+        options: [
+          { value: 'hike-fuji-yoshida.gpx',      label: 'Mount Fuji · Yoshida trail, Japan' },
+          { value: 'hike-paine-base-torres.gpx', label: 'Torres del Paine · Base Torres, Chile' },
+          { value: 'hike-kinabalu-summit.gpx',   label: 'Mount Kinabalu · two-day summit, Malaysia' },
+        ] },
+      { key: 'relief', label: 'Relief', type: 'select', default: '1',
+        options: [
+          { value: '1',   label: 'True height' },
+          { value: '1.5', label: 'Raised · 1.5×' },
+          { value: '2',   label: 'Dramatic · 2×' },
+        ] },
+      { key: 'routeColor', label: 'Track colour', type: 'color', default: '#4CA262' },
+    ] },
 ];
 
 /* Semantic palette — see tokens.css `--c-*`. Every map render reads from
