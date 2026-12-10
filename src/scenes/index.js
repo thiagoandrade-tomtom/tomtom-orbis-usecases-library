@@ -18,6 +18,7 @@ import delivery    from './_stubs/delivery.js';
 import city        from './_stubs/city.js';
 import density     from './_stubs/density.js';
 import sport       from './_stubs/sport.js';
+import hike        from './_stubs/hike.js';
 import sharing     from './_stubs/sharing.js';
 import ev          from './_stubs/ev.js';
 import heatmap     from './_stubs/heatmap.js';
@@ -34,6 +35,7 @@ export const SCENES = {
   city,
   density,
   sport,
+  hike,
   sharing,
   ev,
   heatmap,

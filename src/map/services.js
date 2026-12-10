@@ -375,6 +375,25 @@ export async function nearbySearch({ center, radius = 500, categorySet, limit = 
   }));
 }
 
+/* Nearby Search on Orbis Places. Same shape as nearbySearch, but the
+   Orbis index carries places the classic one doesn't — mountain huts on
+   Fuji and Kinabalu, for one. Category codes are the same. */
+export async function orbisNearbySearch({ center, radius = 500, categorySet, limit = 100 }) {
+  requireKey();
+  const params = { lat: center[1], lon: center[0], radius, limit, apiVersion: 1 };
+  if (categorySet) params.categorySet = categorySet;
+  const data = await getJson(buildUrl(`/maps/orbis/places/nearbySearch/.json`, params));
+  return (data.results || []).map(r => ({
+    id: r.id,
+    name: r.poi?.name,
+    category: r.poi?.categories?.[0],
+    categories: r.poi?.categories || [],
+    categoryIds: (r.poi?.categorySet || []).map(c => c.id),
+    position: [r.position.lon, r.position.lat],
+    dist: typeof r.dist === 'number' ? r.dist : null,
+  }));
+}
+
 /* Same call, raw `results` — for callers that need fields the normalized
    shape drops (dataSources.chargingAvailability, viewport …). */
 export async function nearbySearchRaw({ center, radius = 500, categorySet, limit = 100 }) {
