@@ -37,7 +37,7 @@
    same way). IDs are renumbered 1..N on every reordering. */
 
 export const USE_CASES = [
-  { id: 1,  title: "Activity tracker",            category: "Urban",      complexity: "Medium", mapType: "sport",     accent: "negative",    mapStyle: "mono", status: "live", blurb: "Replay a run or ride with per-km splits", primaryTool: "Maps Display API", description: "Replay a recorded GPX, TCX or GeoJSON track — per-km splits, a pace gradient, plus real HR and elevation read from the file.", tags: ["activity", "fitness", "running", "cycling", "hiking", "splits", "GPX", "TCX", "GeoJSON", "pace", "heart rate", "elevation"],
+  { id: 1,  title: "Activity tracker",            category: "Outdoor",    complexity: "Medium", mapType: "sport",     accent: "negative",    mapStyle: "mono", status: "live", blurb: "Replay a run or ride with per-km splits", primaryTool: "Maps Display API", description: "Replay a recorded GPX, TCX or GeoJSON track — per-km splits, a pace gradient, plus real HR and elevation read from the file.", tags: ["activity", "fitness", "running", "cycling", "hiking", "splits", "GPX", "TCX", "GeoJSON", "pace", "heart rate", "elevation"],
     tools: [
       { name: "Orbis Maps SDK",  type: "sdk" },
       { name: "Maps Display API",type: "api", docs: "https://docs.tomtom.com/map-display-api/documentation/tomtom-maps/v1/vector/tile" },
