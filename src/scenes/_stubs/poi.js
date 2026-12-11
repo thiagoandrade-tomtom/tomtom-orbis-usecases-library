@@ -3,9 +3,9 @@
    the TomTom Search API so the popup shows everything TomTom knows:
    address, category, phone, website, weekly opening hours and brand. */
 
-import { infoCard, photoCarousel, photoSkeleton, photoEmpty, bindCarousel } from '../../render/popup.js';
+import { infoCard, photoCarousel, photoSkeleton, bindCarousel } from '../../render/popup.js';
 import { enrichPoi } from '../../map/enrich.js';
-import { geocode, poiSearch, reverseGeocode } from '../../map/services.js';
+import { geocode, poiSearch, reverseGeocode, satelliteMosaic } from '../../map/services.js';
 import { paramFor, setDynamicOptions } from '../../state.js';
 import { onceSettled } from '../../map/settled.js';
 import { city3DLook } from '../_shared.js';
@@ -199,7 +199,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({
    else. Hours render as a stacked block (one day-range per line) so
    POIs with varied weekly schedules stay scannable; phone/website
    become real tel: / https: links. */
-function richCard({ accent, baseName, baseCat, address, poi, extra = {} }) {
+function richCard({ accent, baseName, baseCat, address, poi, position, extra = {} }) {
   const hours  = groupedHours(poi?.openingHours);
   const status = openStatus(poi?.openingHours);
   const brand  = poi?.brands?.[0];
@@ -225,8 +225,12 @@ function richCard({ accent, baseName, baseCat, address, poi, extra = {} }) {
   /* Order, top to bottom: photo, title, tag, blurb — all fixed — then the
      scrollable body: address, Hours (open / closed merged in), then one row each for phone, website and extras. `extra.loading` shows the photo placeholder;
      `extra.photos` missing once loaded means there is none. */
-  const top = extra.loading ? photoSkeleton()
-    : extra.photos?.length ? photoCarousel(extra.photos, baseName) : photoEmpty();
+  /* The carousel always ends on a TomTom satellite crop of the place, pinned,
+     so every card has a picture: with photos it's one more slide, without it
+     it's the only one. */
+  const satellite = position && { mosaic: satelliteMosaic({ center: position }), source: 'Satellite · TomTom', pin: true };
+  const slides = [...(extra.photos || []), ...(satellite ? [satellite] : [])];
+  const top = extra.loading ? photoSkeleton() : slides.length ? photoCarousel(slides, baseName) : '';
   const blocks = [];
   if (extra.description) {
     const src = extra.descriptionSource;
@@ -540,6 +544,7 @@ export default async function poi(ctx, uc) {
       baseCat:  cat,
       address:  rev?.address || hits[0]?.address,
       poi:      hits[0],
+      position: lngLat,
       extra,
     });
     popup.setHTML(card({ loading: true }));

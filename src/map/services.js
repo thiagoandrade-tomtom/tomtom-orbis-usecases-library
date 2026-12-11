@@ -22,6 +22,24 @@ function buildUrl(path, params = {}) {
   return url.toString();
 }
 
+/* Satellite imagery as a 3×3 mosaic of 256px raster tiles with the given
+   point at the middle of the middle tile's neighbourhood: `px` / `py` are where
+   that point falls inside the 768px mosaic, so a caller can centre it in a
+   frame of any size. (The Static Image API has no satellite layer — its
+   "hybrid" is only roads and labels on transparency.) */
+export function satelliteMosaic({ center, zoom = 18 }) {
+  requireKey();
+  const n = 2 ** zoom, [lon, lat] = center;
+  const fx = (lon + 180) / 360 * n;
+  const fy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+  const tx = Math.floor(fx), ty = Math.floor(fy);
+  const tiles = [];
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+    tiles.push(buildUrl(`/map/1/tile/sat/main/${zoom}/${tx - 1 + col}/${ty - 1 + row}.jpg`));
+  }
+  return { tiles, px: Math.round((1 + fx - tx) * 256), py: Math.round((1 + fy - ty) * 256) };
+}
+
 async function fetchJsonRaw(url, init) {
   // Retry transient throttling (429) and gateway hiccups (502/503/504).
   // TomTom returns these under bursty parallel fan-outs; the call itself

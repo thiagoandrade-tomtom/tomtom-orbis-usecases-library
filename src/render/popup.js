@@ -135,9 +135,16 @@ export function photoCarousel(photos, alt = '') {
       p.author && esc(p.author.slice(0, 40)),
       p.licence && (p.licenceUrl
         ? `<a href="${esc(p.licenceUrl)}" target="_blank" rel="noopener noreferrer">${esc(p.licence)}</a>` : esc(p.licence)),
-      p.page && `<a href="${esc(p.page)}" target="_blank" rel="noopener noreferrer">${esc(p.source || 'Source')}</a>`,
+      p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener noreferrer">${esc(p.source || 'Source')}</a>` : (p.source && esc(p.source)),
     ].filter(Boolean).join(' · ');
-    return `<figure class="pop-slide"><img src="${esc(p.src)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">${credit ? `<figcaption>${credit}</figcaption>` : ''}</figure>`;
+    // `pin`: the picture is centred on the place (a map or satellite crop), so mark it.
+    const pin = p.pin ? '<svg class="pop-slide-pin" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" fill="#e5344a" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="3" fill="#fff"/></svg>' : '';
+    // A satellite mosaic (`p.mosaic`: nine tiles, `px`/`py` = the place inside
+    // the 768px grid) is shifted so the place sits at the centre of the frame.
+    const media = p.mosaic
+      ? `<div class="pop-mosaic" style="margin:${-p.mosaic.py}px 0 0 ${-p.mosaic.px}px">${p.mosaic.tiles.map(t => `<img src="${esc(t)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`
+      : `<img src="${esc(p.src)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`;
+    return `<figure class="pop-slide">${media}${pin}${credit ? `<figcaption>${credit}</figcaption>` : ''}</figure>`;
   };
   const many = photos.length > 1;
   const arrow = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -147,15 +154,6 @@ export function photoCarousel(photos, alt = '') {
     <button type="button" class="pop-car-btn is-next" data-dir="1" title="Next photo" aria-label="Next photo">${arrow('M9 6l6 6-6 6')}</button>
     <span class="pop-car-count">1 / ${photos.length}</span>` : ''}
   </div>`;
-}
-
-/** Same footprint as the carousel, for a place with no photo: the card keeps
-    one height whether or not a photo turns up, instead of shrinking when the
-    placeholder goes away. A pin on the surface colour marks it as "none here",
-    not "still loading". */
-export function photoEmpty() {
-  const pin = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
-  return `<div class="pop-car pop-car-empty" aria-hidden="true">${pin}</div>`;
 }
 
 /** Placeholder with the carousel's footprint, shown while a photo is on its way. */

@@ -1003,9 +1003,15 @@
 /* Placeholder behind a photo while it loads. Deliberately static: no
    animation over a map that is already redrawing every frame. */
 .pop-car-skel { background-color: var(--s1); }
-.pop-car-empty { display: grid; place-items: center; background-color: var(--s1); color: var(--t-lo); }
 .pop-slide { background-color: var(--s1); }
 .pop-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Satellite mosaic: nine 256px tiles, its middle pulled to the frame's centre
+   by the inline margin, so the place sits under the pin. */
+.pop-slide { overflow: hidden; }
+.pop-mosaic { position: absolute; left: 50%; top: 50%; width: 768px; height: 768px; display: grid; grid-template-columns: repeat(3, 256px); }
+.pop-slide .pop-mosaic img { display: block; width: 256px; height: 256px; object-fit: fill; }
+/* Marks the place on a map or satellite crop: the tip of the pin is the centre. */
+.pop-slide-pin { position: absolute; left: 50%; top: 50%; translate: -50% -100%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); pointer-events: none; }
 .pop-slide figcaption {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 8px 4px;
   font-size: 10px; line-height: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
