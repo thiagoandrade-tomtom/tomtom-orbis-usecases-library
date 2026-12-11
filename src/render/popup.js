@@ -149,6 +149,15 @@ export function photoCarousel(photos, alt = '') {
   </div>`;
 }
 
+/** Same footprint as the carousel, for a place with no photo: the card keeps
+    one height whether or not a photo turns up, instead of shrinking when the
+    placeholder goes away. A pin on the surface colour marks it as "none here",
+    not "still loading". */
+export function photoEmpty() {
+  const pin = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  return `<div class="pop-car pop-car-empty" aria-hidden="true">${pin}</div>`;
+}
+
 /** Placeholder with the carousel's footprint, shown while a photo is on its way. */
 export function photoSkeleton() {
   return '<div class="pop-car pop-car-skel" aria-hidden="true"></div>';

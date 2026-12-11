@@ -3,7 +3,7 @@
    the TomTom Search API so the popup shows everything TomTom knows:
    address, category, phone, website, weekly opening hours and brand. */
 
-import { infoCard, photoCarousel, photoSkeleton, bindCarousel } from '../../render/popup.js';
+import { infoCard, photoCarousel, photoSkeleton, photoEmpty, bindCarousel } from '../../render/popup.js';
 import { enrichPoi } from '../../map/enrich.js';
 import { geocode, poiSearch, reverseGeocode } from '../../map/services.js';
 import { paramFor, setDynamicOptions } from '../../state.js';
@@ -226,7 +226,7 @@ function richCard({ accent, baseName, baseCat, address, poi, extra = {} }) {
      scrollable body: address, Hours (open / closed merged in), then one row each for phone, website and extras. `extra.loading` shows the photo placeholder;
      `extra.photos` missing once loaded means there is none. */
   const top = extra.loading ? photoSkeleton()
-    : extra.photos?.length ? photoCarousel(extra.photos, baseName) : '';
+    : extra.photos?.length ? photoCarousel(extra.photos, baseName) : photoEmpty();
   const blocks = [];
   if (extra.description) {
     const src = extra.descriptionSource;
