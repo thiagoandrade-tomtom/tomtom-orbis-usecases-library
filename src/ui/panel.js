@@ -20,6 +20,39 @@ function syncMinimizeBtn(panel) {
   btn.setAttribute('aria-expanded', String(!min));
 }
 
+/* Desktop: minimizing docks the card to the bottom of the screen (just
+   above the bottom-left logo), so it stays out of the way of the topbar
+   and the map. Expanding returns it to where it was. Phones use the
+   bottom drawer and never go through here. */
+const DOCK_BOTTOM = 64;
+let dockRestoreTop = null;          // inline `top` to return to on expand ('' = CSS default)
+let dockTimer = 0;
+
+function animateTop(panel) {
+  panel.classList.add('is-docking');
+  clearTimeout(dockTimer);
+  dockTimer = setTimeout(() => panel.classList.remove('is-docking'), 320);
+}
+function dockTop(panel) {
+  const h = panel.querySelector('.panel-handle').offsetHeight;
+  return Math.max(0, window.innerHeight - h - DOCK_BOTTOM);
+}
+function dock(panel, animate = true) {
+  if (window.matchMedia(PHONE_QUERY).matches) return;
+  if (dockRestoreTop === null) dockRestoreTop = panel.style.top;
+  if (animate) animateTop(panel);
+  panel.style.top = dockTop(panel) + 'px';
+  document.documentElement.style.removeProperty('--panel-top');
+}
+function undock(panel, animate = true) {
+  if (dockRestoreTop === null) return;
+  if (animate) animateTop(panel);
+  panel.style.top = dockRestoreTop;
+  if (dockRestoreTop) document.documentElement.style.setProperty('--panel-top', dockRestoreTop);
+  else document.documentElement.style.removeProperty('--panel-top');
+  dockRestoreTop = null;
+}
+
 /* The topbar floats over everything (z 30 > the panel's 20), so a panel
    dragged up to the viewport's top edge would slide under it. Returns the
    highest `top` the panel may take at a given left/width: 16px below the
@@ -99,6 +132,8 @@ export function bindPanel({ onDismiss } = {}) {
          max-height to 0, making the whole panel disappear mid-drag. */
       if (!panel.classList.contains('is-minimized')) {
         document.documentElement.style.setProperty('--panel-top', y + 'px');
+      } else {
+        dockRestoreTop = '';    // moved while docked → expand from the default top
       }
     }
   });
@@ -135,6 +170,9 @@ export function bindPanel({ onDismiss } = {}) {
   document.getElementById('panel-minimize').addEventListener('click', () => {
     panel.style.height = '';
     document.documentElement.style.removeProperty('--panel-h');
+    const minimizing = !panel.classList.contains('is-minimized');
+    if (minimizing) dock(panel);
+    else undock(panel);
     panel.classList.toggle('is-minimized');
     syncMinimizeBtn(panel);
   });
@@ -142,6 +180,7 @@ export function bindPanel({ onDismiss } = {}) {
   document.getElementById('panel-dismiss').addEventListener('click', () => {
     panel.style.height = '';
     document.documentElement.style.removeProperty('--panel-h');
+    undock(panel, false);
     panel.classList.remove('is-visible', 'is-minimized');
     syncMinimizeBtn(panel);
     onDismiss?.();
@@ -154,6 +193,7 @@ export function bindPanel({ onDismiss } = {}) {
      has to minimize/maximize to recover. */
   const mql = window.matchMedia(PHONE_QUERY);
   const resetGeometry = () => {
+    dockRestoreTop = null;
     panel.style.height = '';
     panel.style.left = '';
     panel.style.top = '';
@@ -181,6 +221,7 @@ export function bindPanel({ onDismiss } = {}) {
     }
     if (isMobile) return;                                    // mobile uses resize-mode
     if (!panel.classList.contains('is-visible')) return;
+    if (panel.classList.contains('is-minimized')) { dock(panel, false); return; }
     if (!panel.style.left && !panel.style.top) return;       // still at CSS default
     /* Clear the var first so max-height recomputes against the natural
        top (88px fallback) and the panel reports its real intrinsic
@@ -199,6 +240,7 @@ export function bindPanel({ onDismiss } = {}) {
 export function showPanel() {
   const panel = document.getElementById('panel-detail');
   if (!panel) return;
+  undock(panel, false);
   panel.style.height = '';                /* fresh open → use CSS default height */
   document.documentElement.style.removeProperty('--panel-h');
   document.documentElement.style.removeProperty('--panel-top');
@@ -221,6 +263,7 @@ export function expandPanel() {
   if (!panel?.classList.contains('is-minimized')) return;
   panel.style.height = '';
   document.documentElement.style.removeProperty('--panel-h');
+  undock(panel);
   panel.classList.remove('is-minimized');
   syncMinimizeBtn(panel);
 }
