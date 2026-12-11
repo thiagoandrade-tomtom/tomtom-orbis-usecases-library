@@ -16,7 +16,7 @@
      the older scene's async work is short-circuited before it touches the map. */
 
 import { TomTomMap, BaseMapModule } from '@tomtom-org/maps-sdk/map';
-import { API_KEY, DEFAULT_VIEW, idleView, hasKey, MAP_LABEL_SCALE } from './config.js';
+import { API_KEY, DEFAULT_VIEW, idleView, hasKey, MAP_LABEL_SCALE, LANGUAGE } from './config.js';
 import { createSceneContext } from './scene-context.js';
 import { applyLabelScale } from './label-scale.js';
 import { applyThemeSky } from './sky.js';
@@ -73,7 +73,7 @@ export class MapProvider {
          in Russia, etc.), which is correct cartography but makes the
          picker useless when the user is looking for "Dubai" and sees
          دبي. Falls back to the local name when no English exists. */
-      language: 'en-GB',
+      language: LANGUAGE,
       mapLibre: {
         container,
         center: idleView().center,

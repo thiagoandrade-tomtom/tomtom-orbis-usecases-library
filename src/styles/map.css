@@ -981,6 +981,83 @@
    week schedule, embedded media). Sit flush with the card edges so the
    block itself controls its own padding. */
 .pop-block { margin-top: 16px; }
+/* Photo carousel: a short strip, credit over the image's bottom edge. */
+.pop-car { position: relative; height: 240px; border-radius: var(--r-sm, 8px); overflow: hidden; }
+/* At the top of the card the strip runs edge to edge, under the card's
+   own rounded corners; the close button gets a dark chip to stay legible. */
+.pop-top { margin: -24px -24px 16px; }
+.pop-top .pop-car { border-radius: var(--r-md) var(--r-md) 0 0; }
+.pop-top .pop-desc { margin: 12px 24px 0; }
+.maplibregl-popup-content:has(.pop-car) .maplibregl-popup-close-button {
+  z-index: 2; color: #fff; background-color: rgba(0,0,0,.5); border-radius: 50%;
+}
+.pop-car-track {
+  display: flex; height: 100%;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.pop-car-track::-webkit-scrollbar { display: none; }
+.pop-slide {
+  position: relative; flex: 0 0 100%; margin: 0; scroll-snap-align: start;
+  background: var(--s1);
+}
+/* Placeholder behind a photo while it loads. Deliberately static: no
+   animation over a map that is already redrawing every frame. */
+.pop-car-skel { background-color: var(--s1); }
+.pop-slide { background-color: var(--s1); }
+.pop-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pop-slide figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 8px 4px;
+  font-size: 10px; line-height: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(transparent, rgba(0,0,0,.65));
+}
+.pop-slide figcaption a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.pop-car-btn {
+  position: absolute; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  color: #fff; background: rgba(0,0,0,.6);
+  opacity: 0; transition: opacity .15s, background .15s;
+}
+.pop-car:hover .pop-car-btn, .pop-car-btn:focus-visible { opacity: 1; }
+.pop-car-btn:hover { background: rgba(0,0,0,.75); }
+.pop-car-btn.is-prev { left: 8px; } .pop-car-btn.is-next { right: 8px; }
+.pop-car-count {
+  position: absolute; top: 8px; left: 8px; padding: 0 8px; border-radius: 999px;
+  font-size: 10px; line-height: 20px; font-variant-numeric: tabular-nums;
+  color: #fff; background: rgba(0,0,0,.5);
+}
+
+/* Two-line blurb. */
+.pop-desc { font-size: 12px; line-height: 16px; color: var(--t-med); }
+.pop-desc a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Collapsible sections: label left, one-line preview right, chevron. */
+.pop-fold { border-top: 1px solid var(--b-base); }
+.pop-block:has(> .pop-fold) { margin-top: 0; }
+.pop-block + .pop-block:has(> .pop-fold) { margin-top: 0; }
+.pop-block:has(> .pop-fold):first-of-type { margin-top: 12px; }
+.pop-fold summary {
+  display: flex; align-items: baseline; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none;
+}
+.pop-fold summary::-webkit-details-marker { display: none; }
+.pop-fold summary::after {
+  content: ''; flex: none; width: 6px; height: 6px; margin-left: 4px; align-self: center;
+  border-right: 2px solid var(--t-lo); border-bottom: 2px solid var(--t-lo);
+  rotate: 45deg; translate: 0 -2px; transition: rotate .15s;
+}
+.pop-fold[open] summary::after { rotate: -135deg; translate: 0 1px; }
+.pop-fold-k {
+  font-family: var(--f-title, 'Gilroy', sans-serif); font-weight: 700;
+  font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--t-lo);
+}
+.pop-fold-hint {
+  margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; line-height: 16px; font-weight: 600; color: var(--t-hi); font-variant-numeric: tabular-nums;
+}
+.pop-block > .pop-rows { margin-top: 0; }
+.pop-status { display: inline-flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--t-hi); }
+.pop-status-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.pop-fold > .pop-hours, .pop-fold > .pop-rows { padding-bottom: 8px; margin-top: 0; }
 .pop-block + .pop-block { margin-top: 8px; }
 
 /* Multi-day opening hours block — stacked instead of a long wrapped
@@ -2568,3 +2645,25 @@
   cursor: pointer;
   z-index: 2;              /* above the place dots it walks past */
 }
+
+/* POI card: one scroll for the whole card (photo included), capped in
+   height so it stays compact whatever the row count. */
+.pop.pop-split { max-height: min(var(--dialog-max-h), 520px); overflow-y: auto; }
+.pop-split .pop-pills { margin-top: 8px; }
+.pop-split .pop-head { margin-top: 16px; }
+.pop-split .pop-block { margin-top: 8px; }
+.pop-scroll { margin-top: 12px; border-top: 1px solid var(--b-base); }
+.pop-scroll > .pop-rows { margin-top: 0; }
+.pop-scroll > .pop-fold:first-child { border-top: 0; }
+.pop-scroll .pop-row:first-child { border-top: 0; }
+
+.pop-scroll > .pop-fold:first-child, .pop-scroll > .pop-rows > .pop-fold:first-child { border-top: 0; }
+
+/* Icon rows: the icon replaces the text label; values read left to right. */
+.pop-ico { flex: none; display: inline-grid; place-items: center; width: 16px; height: 18px; color: var(--t-lo); }
+.pop-row-ico { justify-content: flex-start; align-items: flex-start; gap: 8px; padding: 8px 0; }
+.pop-row-ico .pop-v { text-align: left; font-size: 13px; line-height: 18px; }
+.pop-fold summary { align-items: flex-start; gap: 8px; }
+.pop-fold summary .pop-fold-hint { margin-left: 0; }
+.pop-fold summary::after { margin-left: auto; }
+.pop-fold > .pop-hours { padding-left: 24px; }
