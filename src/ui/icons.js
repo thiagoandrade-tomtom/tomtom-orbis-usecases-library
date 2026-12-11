@@ -16,7 +16,6 @@ const attrs = size =>
 export const icon = (body, size = 16, cls = '') =>
   `<svg${cls ? ` class="${cls}"` : ''} ${attrs(size)}>${body}</svg>`;
 
-export const ICO_LINK  = '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>';
 export const ICO_COPY  = '<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
 export const ICO_EXT   = '<path d="M7 17 17 7M8 7h9v9"/>';
 export const ICO_DL    = '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>';

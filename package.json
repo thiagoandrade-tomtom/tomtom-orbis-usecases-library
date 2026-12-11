@@ -10,8 +10,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "audit:design": "node scripts/design-audit.mjs",
-    "build:og": "node scripts/build-og-images.mjs"
+    "audit:design": "node scripts/design-audit.mjs"
   },
   "dependencies": {
     "@ai-sdk/azure": "^4.0.114",

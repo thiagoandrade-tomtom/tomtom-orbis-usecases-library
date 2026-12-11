@@ -48,28 +48,10 @@ export function readCaseSlug() {
 export function findCaseBySlug(slug) {
   return slug ? USE_CASES.find(u => u.mapType === slug) : null;
 }
-/* The address bar shows /c/<case>/ in production — the page that unfurls
-   with the case's own picture (vite/case-pages.js) — so whatever a person
-   copies from the bar is the shareable link. It bounces back to this page's
-   own ?case=<case> (and the split layout, via ?layout=split). In dev there
-   are no such pages, so the bar keeps ?case=. `HOME` is where this shell
-   lives, read once before the first rewrite. */
-const HOME = window.location.pathname;
-const IS_SPLIT = /split\.html$/.test(HOME);
 export function writeCaseSlug(slug) {
   const url = new URL(window.location.href);
-  url.searchParams.delete(CASE_PARAM);
-  url.searchParams.delete('layout');
-  if (import.meta.env.PROD) {
-    const base = import.meta.env.BASE_URL;
-    if (slug) {
-      url.pathname = `${base}c/${slug}/`;
-      if (IS_SPLIT) url.searchParams.set('layout', 'split');
-    } else url.pathname = HOME;
-  } else {
-    url.pathname = HOME;
-    if (slug) url.searchParams.set(CASE_PARAM, slug);
-  }
+  if (slug) url.searchParams.set(CASE_PARAM, slug);
+  else      url.searchParams.delete(CASE_PARAM);
   history.replaceState(null, '', url);
 }
 
