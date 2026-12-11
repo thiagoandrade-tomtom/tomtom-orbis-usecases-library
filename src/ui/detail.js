@@ -7,7 +7,7 @@ import { readmeFor, VITE_CONFIG } from '../render/code-samples.js';
 import { promptFor } from '../render/prompts.js';
 import { GET_STARTED } from '../data/get-started.js';
 import { showPanel, expandPanel } from './panel.js';
-import { icon, ICO_LINK, ICO_COPY, ICO_EXT, ICO_DL, ICO_PKG, ICO_CHECK, ICO_MINUS, ICO_CHEV_DOWN, ICO_CHEV_RIGHT, ICO_LOCK, ICO_CODE } from './icons.js';
+import { icon, ICO_COPY, ICO_EXT, ICO_DL, ICO_PKG, ICO_CHECK, ICO_MINUS, ICO_CHEV_DOWN, ICO_CHEV_RIGHT, ICO_LOCK, ICO_CODE } from './icons.js';
 import { geocode } from '../map/services.js';
 
 let _onParamChange;
@@ -84,9 +84,6 @@ function tabBar(active) {
    floating Copy, Code a toolbar row (file picker + downloads + copy). */
 /* Icons come from the shared spec in ./icons.js. */
 const COPY_SVG = icon(ICO_COPY);
-/* The link to share: /c/<case>/ is a static page whose tags carry the case's
-   own picture and title (vite/case-pages.js), then it opens ?case=<case>. */
-const shareUrl = uc => new URL(`${import.meta.env.BASE_URL}c/${uc.mapType}/`, window.location.origin).href;
 /* Fold-down chevron on Configure selects and the Code file picker. */
 const CFG_CHEV = icon(ICO_CHEV_DOWN, 10, 'dd-cfg-chev');
 
@@ -421,9 +418,6 @@ export function renderDetail() {
             ${icon(ICO_CODE, 12)}
             <span>${eta}</span>
           </span>
-          <button class="dd-snip-btn dd-share" type="button" data-action="copy-text"
-                  data-copy="${escAttr(shareUrl(uc))}" aria-label="Copy link to this case"
-                  title="Copy link — shows this case's picture when shared">${icon(ICO_LINK)}</button>
         </div>
         <p class="dd-desc">${uc.description}</p>
         ${configSection(uc)}
