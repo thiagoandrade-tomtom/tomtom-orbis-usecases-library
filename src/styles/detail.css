@@ -1063,3 +1063,6 @@
   font-family: var(--f-body); font-size: 12px; line-height: 16px;
   color: var(--t-lo); text-align: center;
 }
+
+/* Copy-link chip at the end of the badge row. */
+.dd-head-badges .dd-share { margin-left: auto; }
