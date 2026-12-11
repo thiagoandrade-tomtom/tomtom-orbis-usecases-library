@@ -196,6 +196,7 @@
     width: 40px; height: 4px;
     background: var(--b-med);
     border-radius: 2px;
+    opacity: 1;
   }
   .panel-body {
     padding-bottom: env(safe-area-inset-bottom);

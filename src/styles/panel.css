@@ -22,6 +22,10 @@
   transform: translateX(-12px);
   transition: opacity .2s ease, transform .2s ease;
 }
+/* Desktop minimize / expand glides between the top and the bottom dock. */
+.panel-detail.is-docking {
+  transition: opacity .2s ease, transform .2s ease, top .3s cubic-bezier(.2,.8,.2,1);
+}
 .panel-detail.is-visible {
   opacity: 1;
   pointer-events: auto;
@@ -32,10 +36,10 @@
 }
 
 /* Minimize / expand chevron — points the way the panel will move.
-   Desktop card folds up into its header: ▲ to minimize, ▼ to expand.
-   (The phone drawer flips this in responsive.css.) */
-.panel-chev { transition: transform .18s ease; }
-.panel-detail.is-minimized .panel-chev { transform: rotate(180deg); }
+   Both desktop and phone dock to the bottom edge: ▼ to minimize,
+   ▲ to expand. */
+.panel-chev { transition: transform .18s ease; transform: rotate(180deg); }
+.panel-detail.is-minimized .panel-chev { transform: none; }
 
 .panel-handle {
   display: flex;
@@ -68,14 +72,17 @@
   text-overflow: ellipsis;
 }
 
+/* Square, icon-like grip: a "=" glyph. (Phones swap it for a top notch.) */
 .panel-grip {
-  width: 28px; height: 10px;
+  width: 16px; height: 16px;
   flex-shrink: 0;
   background:
-    linear-gradient(var(--b-med), var(--b-med)) top/100% 2px no-repeat,
-    linear-gradient(var(--b-med), var(--b-med)) bottom/100% 2px no-repeat;
-  border-radius: 2px;
+    linear-gradient(var(--t-lo), var(--t-lo)) center 4px / 100% 2px no-repeat,
+    linear-gradient(var(--t-lo), var(--t-lo)) center 10px / 100% 2px no-repeat;
+  border-radius: 1px;
+  opacity: .8;
 }
+.panel-handle:hover .panel-grip { opacity: 1; }
 
 .panel-actions {
   display: flex;
