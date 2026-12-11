@@ -149,11 +149,6 @@ export function photoCarousel(photos, alt = '') {
   </div>`;
 }
 
-/** Placeholder with the carousel's footprint, shown while a photo is on its way. */
-export function photoSkeleton() {
-  return '<div class="pop-car pop-car-skel" aria-hidden="true"></div>';
-}
-
 /** Wire prev / next and the counter. Delegated, so it survives `setHTML`. */
 export function bindCarousel(root) {
   if (!root || root.__carBound) return;

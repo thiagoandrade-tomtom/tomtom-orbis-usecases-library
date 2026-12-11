@@ -165,7 +165,12 @@ function autoPanPopup(mapLibreMap, popup) {
         el.__panRO = new ResizeObserver(() => {
           cancelAnimationFrame(raf);
           raf = requestAnimationFrame(() => {
-            if (mapLibreMap.isMoving?.() || mapLibreMap.isEasing?.()) return;
+            // Mid-move (a pan we started a moment ago): measure once it ends,
+            // rather than dropping the resize and leaving the card below the fold.
+            if (mapLibreMap.isMoving?.() || mapLibreMap.isEasing?.()) {
+              mapLibreMap.once('moveend', () => { if (popup.isOpen()) measureAndPan(); });
+              return;
+            }
             measureAndPan();
           });
         });

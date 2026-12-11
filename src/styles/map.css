@@ -1000,9 +1000,8 @@
   position: relative; flex: 0 0 100%; margin: 0; scroll-snap-align: start;
   background: var(--s1);
 }
-/* Placeholder behind a photo while it loads. Deliberately static: no
+/* Surface colour behind a photo while it loads. Deliberately static: no
    animation over a map that is already redrawing every frame. */
-.pop-car-skel { background-color: var(--s1); }
 .pop-slide { background-color: var(--s1); }
 .pop-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pop-slide figcaption {

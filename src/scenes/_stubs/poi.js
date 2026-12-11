@@ -3,7 +3,7 @@
    the TomTom Search API so the popup shows everything TomTom knows:
    address, category, phone, website, weekly opening hours and brand. */
 
-import { infoCard, photoCarousel, photoSkeleton, bindCarousel } from '../../render/popup.js';
+import { infoCard, photoCarousel, bindCarousel } from '../../render/popup.js';
 import { enrichPoi } from '../../map/enrich.js';
 import { geocode, poiSearch, reverseGeocode } from '../../map/services.js';
 import { paramFor, setDynamicOptions } from '../../state.js';
@@ -223,10 +223,10 @@ function richCard({ accent, baseName, baseCat, address, poi, extra = {} }) {
   }
 
   /* Order, top to bottom: photo, title, tag, blurb — all fixed — then the
-     scrollable body: address, Hours (open / closed merged in), then one row each for phone, website and extras. `extra.loading` shows the photo placeholder;
-     `extra.photos` missing once loaded means there is none. */
-  const top = extra.loading ? photoSkeleton()
-    : extra.photos?.length ? photoCarousel(extra.photos, baseName) : '';
+     scrollable body: address, Hours (open / closed merged in), then one row each for phone, website and extras. `extra.photos` is set only when a photo was found. */
+  // No placeholder: the card opens at the size it will keep, and grows by the
+  // photo's height only if a photo turns up.
+  const top = extra.photos?.length ? photoCarousel(extra.photos, baseName) : '';
   const blocks = [];
   if (extra.description) {
     const src = extra.descriptionSource;
@@ -542,7 +542,7 @@ export default async function poi(ctx, uc) {
       poi:      hits[0],
       extra,
     });
-    popup.setHTML(card({ loading: true }));
+    popup.setHTML(card());
 
     // Open data arrives on its own clock (Wikidata + OSM); the TomTom card
     // is already up, so the photo and extra rows fill in when ready.
