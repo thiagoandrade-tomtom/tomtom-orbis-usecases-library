@@ -31,7 +31,15 @@ function page(uc) {
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(uc.blurb)}" />
 <meta name="twitter:image" content="${image}" />
-<meta http-equiv="refresh" content="0; url=${target}" />
+<script>
+/* Crawlers stop above; people go on to the app, keeping other params and the split layout. */
+(function () {
+  var q = new URLSearchParams(location.search), split = q.get('layout') === 'split';
+  q.delete('layout'); q.set('case', '${uc.mapType}');
+  location.replace('${SITE.replace(/^https?:\/\/[^/]+/, '')}' + (split ? 'split.html' : '') + '?' + q);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=${target}" /></noscript>
 </head>
 <body><a href="${target}">${esc(uc.title)}</a></body>
 </html>
