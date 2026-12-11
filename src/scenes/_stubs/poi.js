@@ -479,10 +479,45 @@ export default async function poi(ctx, uc) {
   let activePopup = null;
   let lastFeatureKey = null;
 
-  // Hover: pointer cursor when over a POI.
+  /* What a click needs for one POI, started as early as we can: the TomTom
+     record (`tomtom`) and the open data (`open`) run side by side. Resting the
+     pointer on a POI starts them, so by the click they are usually done and the
+     card opens at once; a click on a POI nobody hovered (touch) starts them
+     then. Entries are kept for LOOKUP_TTL_MS, a few at a time. */
+  const LOOKUP_TTL_MS = 5 * 60_000;
+  const lookups = new Map();
+  const poiKey = (hit, lngLat) => `${lngLat[0].toFixed(5)}_${lngLat[1].toFixed(5)}_${featureName(hit)}`;
+  function lookupFor(hit, lngLat) {
+    const key = poiKey(hit, lngLat);
+    const found = lookups.get(key);
+    if (found && Date.now() - found.at < LOOKUP_TTL_MS) return found;
+    const name = featureName(hit) || 'Unnamed POI';
+    const entry = {
+      at: Date.now(),
+      tomtom: Promise.all([
+        reverseGeocode({ point: lngLat }).catch(() => null),
+        poiSearch({ query: name, center: lngLat, radius: 80, limit: 1, openingHours: true }).catch(() => []),
+      ]),
+      open: enrichPoi({ name, position: lngLat }),
+    };
+    lookups.set(key, entry);
+    if (lookups.size > 24) lookups.delete(lookups.keys().next().value);
+    return entry;
+  }
+
+  // Hover: pointer cursor over a POI, and a head start on its lookup once the
+  // pointer has rested there for a moment (not while sweeping across the map).
+  let hoverKey = null, hoverTimer = 0;
   ctx.on('mousemove', (e) => {
     const hit = ctx.ml.queryRenderedFeatures(e.point).find(isPoiFeature);
     ctx.ml.getCanvas().style.cursor = hit ? 'pointer' : '';
+    if (!hit) { hoverKey = null; clearTimeout(hoverTimer); return; }
+    const lngLat = featurePosition(hit, [e.lngLat.lng, e.lngLat.lat]);
+    const key = poiKey(hit, lngLat);
+    if (key === hoverKey) return;
+    hoverKey = key;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => lookupFor(hit, lngLat), 120);
   });
 
   // Click: open an enriched infoCard at the POI. The base-style feature
@@ -504,7 +539,7 @@ export default async function poi(ctx, uc) {
     if (!hit) return;
 
     const lngLat = featurePosition(hit, [e.lngLat.lng, e.lngLat.lat]);
-    const key = `${lngLat[0].toFixed(5)}_${lngLat[1].toFixed(5)}_${featureName(hit)}`;
+    const key = poiKey(hit, lngLat);
     if (key === pendingKey || (key === lastFeatureKey && activePopup?.isOpen())) return;
     lastFeatureKey = key;
     pendingKey = key;
@@ -521,14 +556,10 @@ export default async function poi(ctx, uc) {
     showHighlight(lngLat, hit.properties);
     ctx.beginLoading('Loading place…');
 
-    const openData = Promise.race([
-      enrichPoi({ name, position: lngLat }),
-      new Promise(res => setTimeout(() => res({}), ENRICH_WAIT_MS)),
-    ]);
-    const [rev, hits, extra] = await Promise.all([
-      reverseGeocode({ point: lngLat }).catch(() => null),
-      poiSearch({ query: name, center: lngLat, radius: 80, limit: 1, openingHours: true }).catch(() => []),
-      openData,
+    const look = lookupFor(hit, lngLat);
+    const [[rev, hits], extra] = await Promise.all([
+      look.tomtom,
+      Promise.race([look.open, new Promise(res => setTimeout(() => res({}), ENRICH_WAIT_MS))]),
     ]);
     if (seq === clickSeq) pendingKey = null;
     // Superseded by a newer click, or the case went away while we waited.
