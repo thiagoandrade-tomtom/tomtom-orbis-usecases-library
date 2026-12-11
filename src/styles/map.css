@@ -2649,7 +2649,6 @@
    height so it stays compact whatever the row count. */
 .pop.pop-split { max-height: min(var(--dialog-max-h), 520px); overflow-y: auto; }
 .pop-split .pop-pills { margin-top: 8px; }
-.pop-split .pop-head { margin-top: 16px; }
 .pop-split .pop-block { margin-top: 8px; }
 .pop-scroll { margin-top: 12px; border-top: 1px solid var(--b-base); }
 .pop-scroll > .pop-rows { margin-top: 0; }
