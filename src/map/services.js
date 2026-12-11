@@ -7,7 +7,7 @@
    no UI concerns. Retries + a shared response cache live centrally in
    getJson (see below), so every wrapper gets them for free. */
 
-import { API_BASE, API_KEY } from './config.js';
+import { API_BASE, API_KEY, LANGUAGE } from './config.js';
 
 function requireKey() {
   if (!API_KEY) throw new Error('VITE_TOMTOM_API_KEY is not set — see .env.example');
@@ -204,7 +204,7 @@ export async function calculateLongDistanceEVRoute({
 ------------------------------------------------------------------- */
 export async function poiSearch({ query, center, radius = 5000, limit = 10, openingHours = false }) {
   requireKey();
-  const params = { lat: center[1], lon: center[0], radius, limit };
+  const params = { lat: center[1], lon: center[0], radius, limit, language: LANGUAGE };
   // Opt-in so heatmap / sharing callers don't pay for hours they ignore.
   if (openingHours) params.openingHours = 'nextSevenDays';
   const url = buildUrl(`/search/2/poiSearch/${encodeURIComponent(query)}.json`, params);
@@ -299,7 +299,7 @@ export async function flowSegment({ point, zoom = 10, maxAgeMs }) {
 ------------------------------------------------------------------- */
 export async function geocode({ query, limit = 1, countrySet, entityType }) {
   requireKey();
-  const params = { limit };
+  const params = { limit, language: LANGUAGE };
   if (countrySet) params.countrySet = countrySet;
   // The strict geocode endpoint only returns geographies — it collapses
   // POI queries like "Amsterdam Centraal" or "Rijksmuseum, Amsterdam"
@@ -418,7 +418,7 @@ export async function nearbySearchRaw({ center, radius = 500, categorySet, limit
 ------------------------------------------------------------------- */
 export async function reverseGeocode({ point, entityType }) {
   requireKey();
-  const params = {};
+  const params = { language: LANGUAGE };
   if (entityType) params.entityType = entityType;
   const url = buildUrl(`/search/2/reverseGeocode/${point[1]},${point[0]}.json`, params);
   const data = await getJson(url);

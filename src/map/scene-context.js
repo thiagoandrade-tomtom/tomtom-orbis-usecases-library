@@ -156,10 +156,28 @@ function autoPanPopup(mapLibreMap, popup) {
       else if (r.bottom > vh - ins.bottom) dy = r.bottom - (vh - ins.bottom);
       if (dx || dy) mapLibreMap.panBy([dx, dy], { duration: 240 });
 
+      /* The card can grow after it opens: a section unfolds, a photo or
+         extra rows arrive. Re-measure on every size change so it never
+         ends up below the fold. One observer per open popup; it goes with
+         the element when MapLibre removes it. */
+      if (!el.__panRO) {
+        let raf = 0;
+        el.__panRO = new ResizeObserver(() => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => {
+            if (mapLibreMap.isMoving?.() || mapLibreMap.isEasing?.()) return;
+            measureAndPan();
+          });
+        });
+        el.__panRO.observe(el);
+        popup.once('close', () => { cancelAnimationFrame(raf); el.__panRO?.disconnect(); });
+      }
+
       /* Flag overflowing popups so the CSS bottom-fade kicks in — the
          fade is a visual hint that there's more content to scroll to. */
       const pop = el.querySelector('.pop');
-      if (pop) {
+      if (pop && !pop.__scrollBound) {
+        pop.__scrollBound = true;   // measureAndPan re-runs when the card resizes
         const updateScrollState = () => {
           const overflow = pop.scrollHeight > pop.clientHeight + 1;
           const atBottom = pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 2;

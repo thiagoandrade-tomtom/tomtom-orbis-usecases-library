@@ -9,6 +9,13 @@ export const API_BASE = 'https://api.tomtom.com';
 
 export const hasKey = Boolean(API_KEY);
 
+/* One language for everything the user reads: map labels, search results,
+   addresses, POI names. TomTom otherwise answers in each region's own script
+   (Arabic in the Gulf, Cyrillic in Russia…), which is correct cartography
+   but unreadable for most visitors. Falls back to the local name when no
+   translation exists. */
+export const LANGUAGE = 'en-GB';
+
 /* No apiVersion: since SDK 1.0 each service pins the API version it calls. */
 if (hasKey) {
   TomTomConfig.instance.put({

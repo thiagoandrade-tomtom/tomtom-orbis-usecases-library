@@ -3,7 +3,8 @@
    the TomTom Search API so the popup shows everything TomTom knows:
    address, category, phone, website, weekly opening hours and brand. */
 
-import { infoCard } from '../../render/popup.js';
+import { infoCard, photoCarousel, photoSkeleton, bindCarousel } from '../../render/popup.js';
+import { enrichPoi } from '../../map/enrich.js';
 import { geocode, poiSearch, reverseGeocode } from '../../map/services.js';
 import { paramFor, setDynamicOptions } from '../../state.js';
 import { onceSettled } from '../../map/settled.js';
@@ -100,7 +101,8 @@ function isPoiFeature(f) {
 
 function featureName(f) {
   const p = f.properties || {};
-  return p.name || p.name_en || p.name_int || p['name:en'] || p['name:latin'] || null;
+  // English first, exactly as the basemap labels it (coalesce(name_en, name)).
+  return p.name_en || p['name:en'] || p.name_int || p['name:latin'] || p.name || null;
 }
 
 function featureCategory(f) {
@@ -153,7 +155,7 @@ function groupedHours(openingHours) {
   const flush = () => {
     if (runStart == null) return;
     const range = runStart === runEnd ? DAYS[runStart - 1] : `${DAYS[runStart - 1]}–${DAYS[runEnd - 1]}`;
-    out.push({ range, slot: runSlot });
+    out.push({ range, slot: runSlot, from: runStart, to: runEnd });
   };
   for (let d = 1; d <= 7; d++) {
     const slot = byDay.get(d);
@@ -168,19 +170,23 @@ function groupedHours(openingHours) {
   return out;
 }
 
-/* Is the POI open right now? Null when hours unknown. */
-function openNow(openingHours) {
+/* One-line status: "Open · closes 22:30" / "Closed · opens Tue 09:30".
+   Null when hours are unknown. */
+function openStatus(openingHours) {
   if (!openingHours?.timeRanges?.length) return null;
   const now = new Date();
+  const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  let nextStart = null;
   for (const r of openingHours.timeRanges) {
     if (!r.startTime?.date || !r.endTime?.date) continue;
-    const s = new Date(r.startTime.date);
-    s.setHours(r.startTime.hour, r.startTime.minute, 0, 0);
-    const e = new Date(r.endTime.date);
-    e.setHours(r.endTime.hour, r.endTime.minute, 0, 0);
-    if (now >= s && now <= e) return true;
+    const st = new Date(r.startTime.date); st.setHours(r.startTime.hour, r.startTime.minute, 0, 0);
+    const en = new Date(r.endTime.date);   en.setHours(r.endTime.hour, r.endTime.minute, 0, 0);
+    if (now >= st && now <= en) return { open: true, text: `Open · closes ${hm(en)}` };
+    if (st > now && (!nextStart || st < nextStart)) nextStart = st;
   }
-  return false;
+  if (!nextStart) return { open: false, text: 'Closed' };
+  const sameDay = nextStart.toDateString() === now.toDateString();
+  return { open: false, text: `Closed · opens ${sameDay ? '' : DAYS[(nextStart.getDay() || 7) - 1] + ' '}${hm(nextStart)}` };
 }
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({
@@ -193,9 +199,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({
    else. Hours render as a stacked block (one day-range per line) so
    POIs with varied weekly schedules stay scannable; phone/website
    become real tel: / https: links. */
-function richCard({ accent, baseName, baseCat, address, poi }) {
+function richCard({ accent, baseName, baseCat, address, poi, extra = {} }) {
   const hours  = groupedHours(poi?.openingHours);
-  const isOpen = openNow(poi?.openingHours);
+  const status = openStatus(poi?.openingHours);
   const brand  = poi?.brands?.[0];
 
   // Lead with the category as a tag (it replaces the old eyebrow — the
@@ -207,8 +213,6 @@ function richCard({ accent, baseName, baseCat, address, poi }) {
   // the status colour. Green = open, coral (--c-negative, not TomTom red)
   // = closed.
   const pills = [{ text: baseCat, tone: 'neutral' }];
-  if (isOpen === true)  pills.push({ text: 'Open now',   tone: 'neutral', dot: 'var(--c-positive)' });
-  if (isOpen === false) pills.push({ text: 'Closed now', tone: 'neutral', dot: 'var(--c-negative)' });
   // Brand only when it adds information beyond the name — chains repeat
   // the title ("Starbucks" branded "Starbucks"), so that pill is just
   // noise. Keep it for the rare case where the brand differs (e.g. a
@@ -218,37 +222,66 @@ function richCard({ accent, baseName, baseCat, address, poi }) {
     pills.push({ text: brand, tone: 'info' });
   }
 
-  // Hours render as a standalone block (no key column) — POIs with seven
-  // different daily schedules need full popup width, not the cramped
-  // right-aligned value cell. Day-range left, time-slot right, both
-  // tabular-nums so columns align across rows.
+  /* Order, top to bottom: photo, title, tag, blurb — all fixed — then the
+     scrollable body: address, Hours (open / closed merged in), then one row each for phone, website and extras. `extra.loading` shows the photo placeholder;
+     `extra.photos` missing once loaded means there is none. */
+  const top = extra.loading ? photoSkeleton()
+    : extra.photos?.length ? photoCarousel(extra.photos, baseName) : '';
   const blocks = [];
+  if (extra.description) {
+    const src = extra.descriptionSource;
+    blocks.push(`<div class="pop-desc">${esc(extra.description)}${src ? ` <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(src.name)}</a>` : ''}</div>`);
+  }
+
+  /* Every row leads with an icon instead of a text label; the value sits
+     to its right, left-aligned. The label stays as aria-label / title. */
+  const ICONS = {
+    pin:    '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    clock:  '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    phone:  '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    globe:  '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
+    food:   '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+    access: '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1M5 8l3-3 5.5 3-2.36 3.5M4.24 14.5a5 5 0 0 0 6.88 6M13.76 17.5a5 5 0 0 0-6.88-6"/>',
+  };
+  const ico = (key, label) => `<span class="pop-ico" role="img" aria-label="${esc(label)}" title="${esc(label)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg></span>`;
+  const row = (key, label, v) => `<div class="pop-row pop-row-ico">${ico(key, label)}<span class="pop-v">${v && typeof v === 'object' ? v.html : esc(v)}</span></div>`;
+  const body = [];
+  if (address) body.push(row('pin', 'Address', address));
+
+  // Hours: open / closed on the summary line, the schedule unfolds.
+  const statusHtml = status
+    ? `<span class="pop-status"><span class="pop-status-dot" style="background:${status.open ? 'var(--c-positive)' : 'var(--c-negative)'}"></span>${esc(status.text)}</span>` : '';
   if (hours.length) {
     const lines = hours.map(h =>
       `<div class="pop-hours-line"><span class="pop-hours-day">${esc(h.range)}</span><span class="pop-hours-slot">${esc(h.slot)}</span></div>`
     ).join('');
-    blocks.push(`<div class="pop-hours">${lines}</div>`);
+    body.push(`<details class="pop-fold"><summary>${ico('clock', 'Hours')}<span class="pop-fold-hint">${statusHtml}</span></summary><div class="pop-hours">${lines}</div></details>`);
+  } else if (statusHtml) {
+    body.push(row('clock', 'Hours', { html: statusHtml }));
   }
 
-  const rows = [];
-  if (poi?.phone) {
-    const tel = poi.phone.replace(/[^+\d]/g, '');
-    rows.push(['Phone', { html: `<a class="pop-link" href="tel:${esc(tel)}">${esc(poi.phone)}</a>` }]);
+  const phone = poi?.phone || extra.phone, url = poi?.url || extra.website;
+  if (phone) {
+    const tel = phone.replace(/[^+\d]/g, '');
+    body.push(row('phone', 'Phone', { html: `<a class="pop-link" href="tel:${esc(tel)}">${esc(phone)}</a>` }));
   }
-  if (poi?.url) {
-    const href = /^https?:\/\//.test(poi.url) ? poi.url : `https://${poi.url}`;
-    const label = poi.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    rows.push(['Website', { html: `<a class="pop-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` }]);
+  if (url) {
+    const href = /^https?:\/\//.test(url) ? url : `https://${url}`;
+    const label = url.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+    body.push(row('globe', 'Website', { html: `<a class="pop-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` }));
   }
+  if (extra.cuisine) body.push(row('food', 'Cuisine', extra.cuisine));
+  if (extra.wheelchair) body.push(row('access', 'Wheelchair access', { yes: 'Accessible', limited: 'Partly accessible', no: 'Not accessible' }[extra.wheelchair]));
 
   return infoCard({
     accent,
+    top,
     title: baseName,
-    subtitle: address,
     pills,
     blocks,
-    rows,
-    footer: poi ? 'Live · TomTom POI Search' : 'Base-map POI · TomTom Reverse Geocoding',
+    scroll: `<div class="pop-rows">${body.join('')}</div>`,
+    footer: (poi ? 'Live · TomTom POI Search' : 'Base-map POI · TomTom Reverse Geocoding')
+      + (extra.photos?.length || extra.description ? ' · Open data: Wikidata, Commons, Wikipedia' : ''),
   });
 }
 
@@ -302,7 +335,13 @@ export default async function poi(ctx, uc) {
      a city of towers was all back-lit, and its shadows now fall away up
      the screen. The renderers leave their own light direction and
      altitude unset so they follow it. */
-  ctx.enableCity3D(city3DLook());
+  /* No 3D trees here. GLSurfaces' trees made the map flicker while zooming
+     (isolated by turning each surface off in turn: water, glint, wind and
+     roads were fine, trees alone caused it). Water, land and roads keep
+     their textures. */
+  const look = city3DLook();
+  look.surfaces = { ...look.surfaces, trees: { visible: false } };
+  ctx.enableCity3D(look);
 
   // Tilted, zoomed-in framing so the base-style 3D buildings show their
   // extrusion and the user can immediately see clickable POI labels.
@@ -480,6 +519,7 @@ export default async function poi(ctx, uc) {
       }),
     );
     activePopup = popup;
+    bindCarousel(popup.getElement());
 
     // Enlarge the clicked POI's own icon while its card is open. Copy the
     // feature's properties so the reused icon-image expression (which
@@ -494,13 +534,21 @@ export default async function poi(ctx, uc) {
     ]);
     if (ctx.cancelled || !popup.isOpen()) return;
 
-    popup.setHTML(richCard({
+    const card = extra => richCard({
       accent,
       baseName: name,
       baseCat:  cat,
       address:  rev?.address || hits[0]?.address,
       poi:      hits[0],
-    }));
+      extra,
+    });
+    popup.setHTML(card({ loading: true }));
+
+    // Open data arrives on its own clock (Wikidata + OSM); the TomTom card
+    // is already up, so the photo and extra rows fill in when ready.
+    const extra = await enrichPoi({ name, position: lngLat });
+    if (ctx.cancelled || !popup.isOpen()) return;
+    popup.setHTML(card(extra));
   });
 
 }
