@@ -9,6 +9,7 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { maplibreWorker } from './vite/maplibre-worker.js';
 import { cspGateway } from './vite/csp.js';
+import { casePages } from './vite/case-pages.js';
 
 const entry = name => fileURLToPath(new URL(name, import.meta.url));
 
@@ -17,7 +18,7 @@ export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? '/tomtom-orbis-usecases-library/' : '/',
   // MapLibre 6's worker can't go through Vite's dev transform — see the plugin.
   // The CSP <meta> learns the optional model gateway's origin — see the plugin.
-  plugins: [maplibreWorker(), cspGateway()],
+  plugins: [maplibreWorker(), cspGateway(), casePages()],
   build: {
     /* Multi-page: each screen shell is its own entry HTML → its own URL.
        `index.html` = Full map (default); `split.html` = docked sidebar.

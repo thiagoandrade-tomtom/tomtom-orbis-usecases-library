@@ -48,6 +48,10 @@ export function readCaseSlug() {
 export function findCaseBySlug(slug) {
   return slug ? USE_CASES.find(u => u.mapType === slug) : null;
 }
+/* The address bar keeps the app's own ?case=<case> link, so reload, back and
+   the menu always land on the app itself. The link to *share* is a different
+   one — /c/<case>/, a static page whose tags carry the case's own picture,
+   handed out by the copy-link chip in the case panel (ui/detail.js). */
 export function writeCaseSlug(slug) {
   const url = new URL(window.location.href);
   if (slug) url.searchParams.set(CASE_PARAM, slug);
