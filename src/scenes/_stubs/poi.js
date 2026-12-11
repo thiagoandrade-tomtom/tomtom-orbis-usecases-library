@@ -489,66 +489,69 @@ export default async function poi(ctx, uc) {
   // gives us name+category instantly; reverseGeocode resolves the
   // address; poiSearch (scoped to the clicked POI's name within 80 m)
   // fills in phone, website and weekly hours when TomTom has them.
+  /* One card per click, opened once and complete: the TomTom record and the
+     open-data lookup (photo, blurb) run side by side and the card opens when
+     both are in, waiting at most ENRICH_WAIT_MS for the open data. After
+     that the card opens without it and never changes underneath the reader;
+     a late answer is cached, so clicking the place again shows it at once.
+     Until then the POI's own icon is enlarged and the shared status pill says
+     what is happening — no half-built card. */
+  const ENRICH_WAIT_MS = 2000;
+  let clickSeq = 0;
+  let pendingKey = null;
   ctx.on('click', async (e) => {
     const hit = ctx.ml.queryRenderedFeatures(e.point).find(isPoiFeature);
     if (!hit) return;
 
     const lngLat = featurePosition(hit, [e.lngLat.lng, e.lngLat.lat]);
     const key = `${lngLat[0].toFixed(5)}_${lngLat[1].toFixed(5)}_${featureName(hit)}`;
-    if (key === lastFeatureKey && activePopup?.isOpen()) return;
+    if (key === pendingKey || (key === lastFeatureKey && activePopup?.isOpen())) return;
     lastFeatureKey = key;
+    pendingKey = key;
+    const seq = ++clickSeq;
 
-    if (activePopup) { try { activePopup.remove(); } catch {} }
+    if (activePopup) { try { activePopup.remove(); } catch {} activePopup = null; }
 
     const name = featureName(hit) || 'Unnamed POI';
     const cat  = featureCategory(hit);
 
-    // Immediate "loading" card — keeps the click feeling responsive
-    // while reverseGeocode + poiSearch resolve in parallel. Created via
-    // ctx.addPopup (not `new maplibregl.Popup`) so the context tracks it
-    // and tears it down on scene swap — otherwise the card would linger
-    // in the DOM after the user closes or switches the use case.
+    // Enlarge the clicked POI's own icon from the first moment. Copy the
+    // feature's properties so the reused icon-image expression (which
+    // reads `category` / `modality`) resolves to the same glyph.
+    showHighlight(lngLat, hit.properties);
+    ctx.beginLoading('Loading place…');
+
+    const openData = Promise.race([
+      enrichPoi({ name, position: lngLat }),
+      new Promise(res => setTimeout(() => res({}), ENRICH_WAIT_MS)),
+    ]);
+    const [rev, hits, extra] = await Promise.all([
+      reverseGeocode({ point: lngLat }).catch(() => null),
+      poiSearch({ query: name, center: lngLat, radius: 80, limit: 1, openingHours: true }).catch(() => []),
+      openData,
+    ]);
+    if (seq === clickSeq) pendingKey = null;
+    // Superseded by a newer click, or the case went away while we waited.
+    if (ctx.cancelled || seq !== clickSeq) return;
+    ctx.endLoading();
+
+    // Created via ctx.addPopup (not `new maplibregl.Popup`) so the context
+    // tracks it and tears it down on scene swap.
     const popup = ctx.addPopup(
       { closeButton: true, offset: 18 },
       lngLat,
-      infoCard({
-        accent, title: name,
-        pills: [{ text: cat, tone: 'neutral' }],
-        subtitle: 'Loading details…',
-        footer: 'TomTom POI Search · TomTom Reverse Geocoding',
+      richCard({
+        accent,
+        baseName: name,
+        baseCat:  cat,
+        address:  rev?.address || hits[0]?.address,
+        poi:      hits[0],
+        extra,
       }),
     );
     activePopup = popup;
     bindCarousel(popup.getElement());
-
-    // Enlarge the clicked POI's own icon while its card is open. Copy the
-    // feature's properties so the reused icon-image expression (which
-    // reads `category` / `modality`) resolves to the same glyph. Drop the
-    // highlight when the card is dismissed via its close button.
-    showHighlight(lngLat, hit.properties);
     popup.on('close', clearHighlight);
-
-    const [rev, hits] = await Promise.all([
-      reverseGeocode({ point: lngLat }).catch(() => null),
-      poiSearch({ query: name, center: lngLat, radius: 80, limit: 1, openingHours: true }).catch(() => []),
-    ]);
-    if (ctx.cancelled || !popup.isOpen()) return;
-
-    const card = extra => richCard({
-      accent,
-      baseName: name,
-      baseCat:  cat,
-      address:  rev?.address || hits[0]?.address,
-      poi:      hits[0],
-      extra,
-    });
-    popup.setHTML(card());
-
-    // Open data arrives on its own clock (Wikidata + OSM); the TomTom card
-    // is already up, so the photo and extra rows fill in when ready.
-    const extra = await enrichPoi({ name, position: lngLat });
-    if (ctx.cancelled || !popup.isOpen()) return;
-    popup.setHTML(card(extra));
   });
 
 }
