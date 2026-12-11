@@ -1029,8 +1029,8 @@
 .pop-car-btn:hover { background: rgba(0,0,0,.75); }
 .pop-car-btn.is-prev { left: 8px; } .pop-car-btn.is-next { right: 8px; }
 .pop-car-count {
-  position: absolute; top: 8px; left: 8px; padding: 0 8px; border-radius: 999px;
-  font-size: 10px; line-height: 20px; font-variant-numeric: tabular-nums;
+  position: absolute; top: 8px; left: 8px; padding: 4px 8px; border-radius: 999px;
+  font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums;
   color: #fff; background: rgba(0,0,0,.5);
 }
 
