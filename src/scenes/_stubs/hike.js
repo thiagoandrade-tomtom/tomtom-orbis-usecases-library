@@ -237,6 +237,12 @@ export default async function hike(ctx, uc) {
   const prevMaxPitch = ml.getMaxPitch();
   ml.setMaxPitch(MAX_PITCH);
   ctx.onTeardown(() => { try { ml.setMaxPitch(prevMaxPitch); } catch {} });
+  // Tilted over terrain, MapLibre leaves a clear strip between the sky and
+  // the far edge of the relief, and the page shows through. Fill it with
+  // the horizon colour so it reads as haze, not a band.
+  const mapBox = ml.getContainer();
+  mapBox.style.background = 'var(--map-space-horizon)';
+  ctx.onTeardown(() => { mapBox.style.background = ''; });
   // Until TomTom's elevation is in, the recording's own altitude lifts the frame.
   let heights = samples.map(s => s.ele ?? 0);
   const frameHike = (duration = 1000) => {
